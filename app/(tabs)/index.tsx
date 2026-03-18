@@ -1,6 +1,7 @@
+import React, { useState } from "react";
 import { useRouter } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
-import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
 import { useThemeContext } from "../theme-context";
 
 type LoginFormData = {
@@ -10,17 +11,15 @@ type LoginFormData = {
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { colors, toggleTheme } = useThemeContext();
+  const { colors, toggleTheme, theme } = useThemeContext();
+  const [isFocused, setIsFocused] = useState<string | null>(null);
 
   const {
     control,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginFormData>({
-    defaultValues: {
-      email: "",
-      password: "",
-    },
+    defaultValues: { email: "", password: "" },
   });
 
   const onSubmit = () => {
@@ -28,116 +27,167 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text style={[styles.title, { color: colors.text }]}>Login</Text>
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
+      <View style={styles.inner}>
+        <View style={styles.header}>
+          <Text style={[styles.title, { color: colors.text }]}>Identity</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            Accessing {theme} mode
+          </Text>
+        </View>
 
-      <Controller
-        control={control}
-        name="email"
-        rules={{ required: "Email is required" }}
-        render={({ field: { onChange, value } }) => (
-          <TextInput
-            style={[
-              styles.input,
-              {
-                backgroundColor: colors.input,
-                borderColor: colors.border,
-                color: colors.text,
-              },
-            ]}
-            placeholder="Email"
-            placeholderTextColor={colors.subtext}
-            value={value}
-            onChangeText={onChange}
-          />
-        )}
-      />
-      {errors.email && (
-        <Text style={styles.error}>{errors.email.message}</Text>
-      )}
+        {/* Email Field */}
+        <Text style={[styles.label, { color: colors.text }]}>IDENTIFIER</Text>
+        <Controller
+          control={control}
+          name="email"
+          rules={{ required: "Required" }}
+          render={({ field: { onChange, value, onBlur } }) => (
+            <TextInput
+              style={[
+                styles.input,
+                { 
+                  color: colors.text, 
+                  borderColor: isFocused === 'email' ? colors.text : colors.border,
+                  backgroundColor: colors.surface 
+                }
+              ]}
+              placeholder="email@domain.com"
+              placeholderTextColor={colors.textSecondary}
+              onFocus={() => setIsFocused('email')}
+              onBlur={() => { onBlur(); setIsFocused(null); }}
+              value={value}
+              onChangeText={onChange}
+              autoCapitalize="none"
+            />
+          )}
+        />
+        {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
 
-      <Controller
-        control={control}
-        name="password"
-        rules={{ required: "Password is required" }}
-        render={({ field: { onChange, value } }) => (
-          <TextInput
-            style={[
-              styles.input,
-              {
-                backgroundColor: colors.input,
-                borderColor: colors.border,
-                color: colors.text,
-              },
-            ]}
-            placeholder="Password"
-            placeholderTextColor={colors.subtext}
-            secureTextEntry
-            value={value}
-            onChangeText={onChange}
-          />
-        )}
-      />
-      {errors.password && (
-        <Text style={styles.error}>{errors.password.message}</Text>
-      )}
+        <View style={styles.spacer} />
 
-      <Pressable
-        style={[styles.button, { backgroundColor: colors.button }]}
-        onPress={handleSubmit(onSubmit)}
-      >
-        <Text style={[styles.buttonText, { color: colors.buttonText }]}>
-          Login
-        </Text>
-      </Pressable>
+        {/* Password Field */}
+        <Text style={[styles.label, { color: colors.text }]}>PASSWORD</Text>
+        <Controller
+          control={control}
+          name="password"
+          rules={{ required: "Required" }}
+          render={({ field: { onChange, value, onBlur } }) => (
+            <TextInput
+              style={[
+                styles.input,
+                { 
+                  color: colors.text, 
+                  borderColor: isFocused === 'password' ? colors.text : colors.border,
+                  backgroundColor: colors.surface 
+                }
+              ]}
+              placeholder="••••••••"
+              placeholderTextColor={colors.textSecondary}
+              secureTextEntry
+              onFocus={() => setIsFocused('password')}
+              onBlur={() => { onBlur(); setIsFocused(null); }}
+              value={value}
+              onChangeText={onChange}
+            />
+          )}
+        />
+        {errors.password && <Text style={styles.error}>{errors.password.message}</Text>}
 
-      <Pressable
-        style={[styles.themeButton, { borderColor: colors.border }]}
-        onPress={toggleTheme}
-      >
-        <Text style={{ color: colors.text }}>Switch Theme</Text>
-      </Pressable>
-    </View>
+        {/* Actions */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.button,
+            { backgroundColor: colors.primary, opacity: pressed ? 0.9 : 1 }
+          ]}
+          onPress={handleSubmit(onSubmit)}
+        >
+          <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Authorize</Text>
+        </Pressable>
+
+        <Pressable
+          style={[styles.themeButton, { borderColor: colors.border }]}
+          onPress={toggleTheme}
+        >
+          <Text style={[styles.themeButtonText, { color: colors.textSecondary }]}>
+            Switch to {theme === 'dark' ? 'Light' : 'Dark'}
+          </Text>
+        </Pressable>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  inner: {
+    flex: 1,
     justifyContent: "center",
-    padding: 24,
+    padding: 32,
+  },
+  header: {
+    marginBottom: 48,
   },
   title: {
     fontSize: 32,
-    fontWeight: "700",
-    marginBottom: 24,
-    textAlign: "center",
+    fontWeight: "800",
+    letterSpacing: -1.5,
+  },
+  subtitle: {
+    fontSize: 14,
+    fontWeight: "500",
+    marginTop: 4,
+  },
+  label: {
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 2,
+    marginBottom: 8,
   },
   input: {
     borderWidth: 1,
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: 8,
+    padding: 16,
+    borderRadius: 4,
+    fontSize: 15,
+  },
+  spacer: {
+    height: 24,
   },
   error: {
-    color: "#ef4444",
-    marginBottom: 12,
+    color: "#444",
+    fontSize: 11,
+    fontWeight: "700",
+    marginTop: 4,
+    textTransform: "uppercase",
   },
   button: {
-    padding: 16,
-    borderRadius: 12,
+    padding: 18,
+    borderRadius: 2,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 40,
   },
   buttonText: {
-    fontWeight: "700",
-    fontSize: 16,
+    fontWeight: "900",
+    fontSize: 13,
+    textTransform: "uppercase",
+    letterSpacing: 2,
   },
   themeButton: {
-    marginTop: 16,
+    marginTop: 24,
     padding: 14,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 2,
     alignItems: "center",
+  },
+  themeButtonText: {
+    fontSize: 11,
+    fontWeight: "800",
+    textTransform: "uppercase",
+    letterSpacing: 1,
   },
 });

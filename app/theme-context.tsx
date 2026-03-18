@@ -1,16 +1,16 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useMemo } from "react";
 
 type ThemeType = "dark" | "light";
 
 type ThemeColors = {
   background: string;
-  card: string;
+  surface: string;   // Previously 'card'
   text: string;
-  subtext: string;
+  textSecondary: string; // Previously 'subtext'
   input: string;
   border: string;
-  button: string;
-  buttonText: string;
+  primary: string;   // The main action color (Inverted)
+  onPrimary: string; // Text on top of primary
 };
 
 type ThemeContextType = {
@@ -19,26 +19,32 @@ type ThemeContextType = {
   toggleTheme: () => void;
 };
 
+/**
+ * Obsidian Dark: High contrast, deep blacks.
+ */
 const darkColors: ThemeColors = {
-  background: "#020617",
-  card: "#111827",
-  text: "#ffffff",
-  subtext: "#94a3b8",
-  input: "#1e293b",
-  border: "#334155",
-  button: "#22c55e",
-  buttonText: "#03120a",
+  background: "#000000",
+  surface: "#0A0A0A",
+  text: "#FFFFFF",
+  textSecondary: "#444444",
+  input: "#000000",
+  border: "#1A1A1A",
+  primary: "#FFFFFF",
+  onPrimary: "#000000",
 };
 
+/**
+ * Obsidian Light: Clean, clinical, gallery white.
+ */
 const lightColors: ThemeColors = {
-  background: "#f8fafc",
-  card: "#ffffff",
-  text: "#0f172a",
-  subtext: "#475569",
-  input: "#e2e8f0",
-  border: "#cbd5e1",
-  button: "#2563eb",
-  buttonText: "#ffffff",
+  background: "#FFFFFF",
+  surface: "#F5F5F5",
+  text: "#000000",
+  textSecondary: "#888888",
+  input: "#FFFFFF",
+  border: "#E5E5E5",
+  primary: "#000000",
+  onPrimary: "#FFFFFF",
 };
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -50,7 +56,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   };
 
-  const colors = theme === "dark" ? darkColors : lightColors;
+  // Memoize colors to prevent unnecessary re-renders when consumed
+  const colors = useMemo(() => (theme === "dark" ? darkColors : lightColors), [theme]);
 
   return (
     <ThemeContext.Provider value={{ theme, colors, toggleTheme }}>
@@ -61,10 +68,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export function useThemeContext() {
   const context = useContext(ThemeContext);
-
   if (!context) {
     throw new Error("useThemeContext must be used inside ThemeProvider");
   }
-
   return context;
 }
